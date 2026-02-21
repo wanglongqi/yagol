@@ -1,0 +1,7 @@
+{
+  "name": "Glider",
+  "version": "1.0",
+  "rules": {"birth": [3], "survival": [2, 3]},
+  "grid_size": [20, 20],
+  "cells": [[1, 0], [2, 1], [0, 2], [1, 2], [2, 2]]
+}

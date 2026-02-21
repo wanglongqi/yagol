@@ -1,0 +1,48 @@
+import numpy as np
+from numba import njit
+from game.algorithms.base import Algorithm
+from game.grid import Grid
+
+@njit
+def _step_numba(cells, birth_mask, survival_mask):
+    h, w = cells.shape
+    new = cells.copy()
+    
+    for y in range(h):
+        for x in range(w):
+            neighbors = 0
+            for dy in [-1, 0, 1]:
+                for dx in [-1, 0, 1]:
+                    if dy == 0 and dx == 0:
+                        continue
+                    nx = (x + dx) % w
+                    ny = (y + dy) % h
+                    neighbors += cells[ny, nx]
+            
+            alive = cells[y, x]
+            if alive:
+                new[y, x] = 1 if neighbors in survival_mask else 0
+            else:
+                new[y, x] = 1 if neighbors in birth_mask else 0
+    
+    return new
+
+class NumbaJITAlgorithm(Algorithm):
+    name = "Numba JIT"
+    description = "使用Numba将Python循环编译为机器码"
+    
+    def step(self, grid: Grid) -> None:
+        birth_mask = set(int(b) for b in grid.rules.birth)
+        survival_mask = set(int(s) for s in grid.rules.survival)
+        
+        grid.cells = _step_numba(grid.cells, birth_mask, survival_mask)
+        grid.generation += 1
+    
+    def get_visualization(self) -> dict:
+        return {
+            "title": "Numba JIT",
+            "description": "将Python循环编译为本地机器码，消除解释器开销",
+            "code": "@njit\ndef step(cells):\n  for y in range(h):\n    ...",
+            "complexity": "O(n*m) 编译后接近C性能",
+            "steps": []
+        }
