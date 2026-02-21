@@ -155,7 +155,7 @@ while running:
     rule_text = rule_input.text
     try:
         grid.rules = Rules.from_string(rule_text)
-    except:
+    except (ValueError, AttributeError):
         pass
     
     pygame.display.flip()

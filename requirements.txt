@@ -2,3 +2,6 @@ pygame>=2.0
 numpy>=1.20
 scipy>=1.7
 numba>=0.54
+fastapi>=0.100
+uvicorn[standard]>=0.22
+websockets>=11.0

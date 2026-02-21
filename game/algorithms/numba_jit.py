@@ -4,7 +4,7 @@ from game.algorithms.base import Algorithm
 from game.grid import Grid
 
 @njit
-def _step_numba(cells, birth_mask, survival_mask):
+def _step_numba(cells, birth_list, survival_list):
     h, w = cells.shape
     new = cells.copy()
     
@@ -21,9 +21,19 @@ def _step_numba(cells, birth_mask, survival_mask):
             
             alive = cells[y, x]
             if alive:
-                new[y, x] = 1 if neighbors in survival_mask else 0
+                result = 0
+                for s in survival_list:
+                    if neighbors == s:
+                        result = 1
+                        break
+                new[y, x] = result
             else:
-                new[y, x] = 1 if neighbors in birth_mask else 0
+                result = 0
+                for b in birth_list:
+                    if neighbors == b:
+                        result = 1
+                        break
+                new[y, x] = result
     
     return new
 
@@ -32,10 +42,10 @@ class NumbaJITAlgorithm(Algorithm):
     description = "使用Numba将Python循环编译为机器码"
     
     def step(self, grid: Grid) -> None:
-        birth_mask = set(int(b) for b in grid.rules.birth)
-        survival_mask = set(int(s) for s in grid.rules.survival)
+        birth_list = tuple(sorted(int(b) for b in grid.rules.birth))
+        survival_list = tuple(sorted(int(s) for s in grid.rules.survival))
         
-        grid.cells = _step_numba(grid.cells, birth_mask, survival_mask)
+        grid.cells = _step_numba(grid.cells, birth_list, survival_list)
         grid.generation += 1
     
     def get_visualization(self) -> dict:

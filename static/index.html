@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game of Life - Web UI</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <aside class="sidebar">
+            <h2>Game of Life</h2>
+            
+            <div class="controls">
+                <button id="playBtn">Play</button>
+                <button id="stepBtn">Step</button>
+                <button id="clearBtn">Clear</button>
+                <button id="randomBtn">Random</button>
+            </div>
+            
+            <div class="control-group">
+                <label>Speed: <span id="speedValue">10</span> FPS</label>
+                <input type="range" id="speedSlider" min="1" max="60" value="10">
+            </div>
+            
+            <div class="control-group">
+                <label>Algorithm:</label>
+                <select id="algorithmSelect">
+                    <option value="Python Loop">Python Loop</option>
+                    <option value="NumPy Vectorized">NumPy Vectorized</option>
+                    <option value="SciPy Convolution">SciPy Convolution</option>
+                    <option value="Sparse Matrix">Sparse Matrix</option>
+                    <option value="Numba JIT">Numba JIT</option>
+                </select>
+            </div>
+            
+            <div class="control-group">
+                <label>Rules (B/S notation):</label>
+                <input type="text" id="ruleInput" value="B3/S23" placeholder="B3/S23">
+            </div>
+            
+            <div class="control-group">
+                <label>Grid Size:</label>
+                <div class="size-inputs">
+                    <input type="number" id="widthInput" value="60" min="10" max="100">
+                    <span>x</span>
+                    <input type="number" id="heightInput" value="50" min="10" max="100">
+                    <button id="resizeBtn">Apply</button>
+                </div>
+            </div>
+            
+            <div class="stats">
+                <p>Generation: <span id="generation">0</span></p>
+                <p>Algorithm: <span id="currentAlgo">Python Loop</span></p>
+                <p>Time: <span id="timeMs">0.00</span> ms</p>
+            </div>
+        </aside>
+        
+        <main class="main-content">
+            <canvas id="gridCanvas"></canvas>
+            
+            <div class="speed-panel">
+                <h3>执行时间对比</h3>
+                <div id="speedResults"></div>
+            </div>
+            
+            <div class="visualization">
+                <h3 id="vizTitle">Algorithm Info</h3>
+                <p id="vizDesc"></p>
+                <code id="vizCode"></code>
+                <p id="vizComplexity"></p>
+            </div>
+        </main>
+    </div>
+    
+    <script src="/static/app.js"></script>
+</body>
+</html>

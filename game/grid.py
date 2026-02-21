@@ -50,3 +50,23 @@ class Grid:
     def clear(self):
         self.cells = np.zeros((self.height, self.width), dtype=np.int8)
         self.generation = 0
+
+    def to_dict(self) -> dict:
+        return {
+            "width": self.width,
+            "height": self.height,
+            "cells": self.cells.tolist(),
+            "generation": self.generation,
+            "rules": {
+                "birth": list(sorted(int(b) for b in self.rules.birth)),
+                "survival": list(sorted(int(s) for s in self.rules.survival))
+            },
+            "algorithm": self.algorithm.name
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict, algorithm=None):
+        grid = cls(data["width"], data["height"], algorithm=algorithm)
+        grid.cells = np.array(data["cells"], dtype=np.int8)
+        grid.generation = data.get("generation", 0)
+        return grid
