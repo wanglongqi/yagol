@@ -10,13 +10,12 @@ const COLORS = {
     3: '#2ecc71'
 };
 
-const STATE_NAMES = ['Susceptible', 'Exposed', 'Infected', 'Recovered'];
-
 let simulation = null;
 let playing = false;
 let playInterval = null;
 let chart = null;
 let historyData = { susceptible: [], exposed: [], infected: [], recovered: [], days: [] };
+let stepTimes = [];
 
 function initChart() {
     if (chart) chart.destroy();
@@ -48,8 +47,9 @@ function initChart() {
 function render() {
     if (!simulation) return;
     
-    const width = simulation.width * CELL_SIZE;
-    const height = simulation.height * CELL_SIZE;
+    const cellSize = Math.max(4, Math.min(12, Math.floor(480 / Math.max(simulation.width, simulation.height))));
+    const width = simulation.width * cellSize;
+    const height = simulation.height * cellSize;
     
     canvas.width = width;
     canvas.height = height;
@@ -57,7 +57,7 @@ function render() {
     for (let y = 0; y < simulation.height; y++) {
         for (let x = 0; x < simulation.width; x++) {
             ctx.fillStyle = COLORS[simulation.cells[y][x]];
-            ctx.fillRect(x * CELL_SIZE, y * CELL_SIZE, CELL_SIZE - 1, CELL_SIZE - 1);
+            ctx.fillRect(x * cellSize, y * cellSize, cellSize - 1, cellSize - 1);
         }
     }
 }
@@ -73,6 +73,11 @@ function updateStats(data) {
         document.getElementById('r0').textContent = data.r0.toFixed(2);
     }
     
+    if (data.step_time_ms !== undefined) {
+        stepTimes.push(data.step_time_ms);
+        document.getElementById('stepTime').textContent = data.step_time_ms.toFixed(3);
+    }
+    
     historyData.days.push(data.day);
     historyData.susceptible.push(data.stats.susceptible);
     historyData.exposed.push(data.stats.exposed);
@@ -83,27 +88,40 @@ function updateStats(data) {
 }
 
 async function startSimulation() {
+    const width = document.getElementById('gridWidth').value;
+    const height = document.getElementById('gridHeight').value;
     const infectionRate = document.getElementById('infectionRate').value;
     const incubationDays = document.getElementById('incubationDays').value;
     const recoveryDays = document.getElementById('recoveryDays').value;
+    const algorithm = document.getElementById('algorithmSelect').value;
     
-    const response = await fetch(`/api/epidemic/start?width=60&height=50&infection_rate=${infectionRate}&incubation_days=${incubationDays}&recovery_days=${recoveryDays}&initial_infected=5`, { method: 'POST' });
+    const response = await fetch(`/api/epidemic/start?width=${width}&height=${height}&infection_rate=${infectionRate}&incubation_days=${incubationDays}&recovery_days=${recoveryDays}&initial_infected=5&algorithm=${algorithm}`, { method: 'POST' });
     simulation = await response.json();
     
     historyData = { susceptible: [], exposed: [], infected: [], recovered: [], days: [] };
+    stepTimes = [];
     initChart();
     render();
     updateStats(simulation);
 }
 
 async function stepSimulation() {
+    const startTime = performance.now();
     const response = await fetch('/api/epidemic/step', { method: 'POST' });
+    const endTime = performance.now();
+    const clientTime = endTime - startTime;
+    
     const data = await response.json();
     if (data.error) {
         console.error(data.error);
         return;
     }
     simulation = data;
+    
+    if (!data.step_time_ms) {
+        data.step_time_ms = clientTime;
+    }
+    
     render();
     updateStats(simulation);
 }
@@ -122,6 +140,7 @@ async function resetSimulation() {
     simulation = data;
     
     historyData = { susceptible: [], exposed: [], infected: [], recovered: [], days: [] };
+    stepTimes = [];
     initChart();
     render();
     updateStats(simulation);
@@ -184,7 +203,7 @@ document.getElementById('playBtn').addEventListener('click', () => {
     playing = !playing;
     document.getElementById('playBtn').textContent = playing ? 'Pause' : 'Play';
     if (playing) {
-        playInterval = setInterval(stepSimulation, 200);
+        playInterval = setInterval(stepSimulation, 100);
     } else {
         clearInterval(playInterval);
     }
@@ -193,11 +212,18 @@ document.getElementById('playBtn').addEventListener('click', () => {
 canvas.addEventListener('click', async (e) => {
     if (!simulation) return;
     const rect = canvas.getBoundingClientRect();
-    const x = Math.floor((e.clientX - rect.left) / CELL_SIZE);
-    const y = Math.floor((e.clientY - rect.top) / CELL_SIZE);
+    const cellSize = Math.max(4, Math.min(12, Math.floor(480 / Math.max(simulation.width, simulation.height))));
+    const x = Math.floor((e.clientX - rect.left) / cellSize);
+    const y = Math.floor((e.clientY - rect.top) / cellSize);
     if (x >= 0 && x < simulation.width && y >= 0 && y < simulation.height) {
         simulation.cells[y][x] = 2;
         render();
+    }
+});
+
+document.getElementById('algorithmSelect').addEventListener('change', () => {
+    if (simulation) {
+        startSimulation();
     }
 });
 

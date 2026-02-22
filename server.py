@@ -199,21 +199,27 @@ async def start_epidemic(
     infection_rate: float = 0.3,
     incubation_days: int = 5,
     recovery_days: int = 10,
-    initial_infected: int = 5
+    initial_infected: int = 5,
+    algorithm: str = "numba"
 ):
     global epidemic_sim, epidemic_playing
     epidemic_playing = False
     params = SEIRParams(infection_rate, incubation_days, recovery_days, initial_infected)
-    epidemic_sim = EpidemicSimulation(width, height, params, initial_infected)
+    use_numba = algorithm == "numba"
+    epidemic_sim = EpidemicSimulation(width, height, params, initial_infected, use_numba=use_numba)
     return epidemic_sim.grid.to_dict()
 
 @app.post("/api/epidemic/step")
 async def step_epidemic():
     global epidemic_sim
     if epidemic_sim:
+        import time
+        start = time.perf_counter()
         epidemic_sim.step()
+        step_time_ms = (time.perf_counter() - start) * 1000
         result = epidemic_sim.grid.to_dict()
         result["r0"] = epidemic_sim.get_r0()
+        result["step_time_ms"] = step_time_ms
         return result
     return {"error": "No simulation running"}
 
