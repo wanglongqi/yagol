@@ -10,6 +10,8 @@ from game.algorithms import (
     ScipyConvolutionAlgorithm, SparseAlgorithm,
     NumbaJITAlgorithm
 )
+from game.epidemic import EpidemicSimulation, SEIRParams
+from game.epidemic.strategies import VaccinationStrategy, TestingStrategy, SocialDistancing
 
 app = FastAPI(title="Game of Life")
 
@@ -180,6 +182,85 @@ async def websocket_endpoint(websocket: WebSocket):
     except Exception as e:
         if websocket in clients:
             clients.remove(websocket)
+
+
+epidemic_sim = None
+epidemic_playing = False
+epidemic_speed = 5
+
+@app.get("/epidemic")
+async def epidemic_page():
+    return FileResponse("static/epidemic.html")
+
+@app.post("/api/epidemic/start")
+async def start_epidemic(
+    width: int = 60, 
+    height: int = 50,
+    infection_rate: float = 0.3,
+    incubation_days: int = 5,
+    recovery_days: int = 10,
+    initial_infected: int = 5
+):
+    global epidemic_sim, epidemic_playing
+    epidemic_playing = False
+    params = SEIRParams(infection_rate, incubation_days, recovery_days, initial_infected)
+    epidemic_sim = EpidemicSimulation(width, height, params, initial_infected)
+    return epidemic_sim.grid.to_dict()
+
+@app.post("/api/epidemic/step")
+async def step_epidemic():
+    global epidemic_sim
+    if epidemic_sim:
+        epidemic_sim.step()
+        result = epidemic_sim.grid.to_dict()
+        result["r0"] = epidemic_sim.get_r0()
+        return result
+    return {"error": "No simulation running"}
+
+@app.post("/api/epidemic/reset")
+async def reset_epidemic():
+    global epidemic_sim, epidemic_playing
+    epidemic_playing = False
+    if epidemic_sim:
+        epidemic_sim.reset()
+        return epidemic_sim.grid.to_dict()
+    return {"error": "No simulation running"}
+
+@app.post("/api/epidemic/vaccinate")
+async def vaccinate(coverage: float = 0.3):
+    global epidemic_sim
+    if epidemic_sim:
+        VaccinationStrategy(coverage).apply(epidemic_sim)
+        return epidemic_sim.grid.to_dict()
+    return {"error": "No simulation running"}
+
+@app.post("/api/epidemic/test")
+async def test_population(detection_rate: float = 0.5):
+    global epidemic_sim
+    if epidemic_sim:
+        TestingStrategy(detection_rate).apply(epidemic_sim)
+        return epidemic_sim.grid.to_dict()
+    return {"error": "No simulation running"}
+
+@app.post("/api/epidemic/social_distance")
+async def set_social_distance(max_neighbors: int = 4):
+    global epidemic_sim
+    if epidemic_sim:
+        SocialDistancing(max_neighbors).apply(epidemic_sim)
+        return {"max_neighbors": max_neighbors}
+    return {"error": "No simulation running"}
+
+@app.get("/api/epidemic/history")
+async def get_history():
+    global epidemic_sim
+    if epidemic_sim:
+        return {
+            "history": [
+                {k.name: v for k, v in h.items()} 
+                for h in epidemic_sim.history
+            ]
+        }
+    return {"error": "No simulation running"}
 
 
 app.mount("/static", StaticFiles(directory="static"), name="static")

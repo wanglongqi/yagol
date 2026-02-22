@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Epidemic Simulation - SEIR Model</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .model-info { color: #888; font-size: 0.85rem; margin-bottom: 10px; }
+        .epidemic-stats p { display: flex; justify-content: space-between; padding: 2px 0; }
+        .epidemic-main { flex-direction: column; }
+        .chart-container { background: #16213e; padding: 15px; border-radius: 8px; height: 250px; margin-top: 10px; }
+        .control-group h3 { color: #00d9ff; font-size: 0.9rem; margin: 15px 0 10px 0; border-top: 1px solid #0f3460; padding-top: 15px; }
+        .control-group:first-child h3 { border-top: none; padding-top: 0; }
+        .nav-link { display: block; color: #888; font-size: 0.8rem; margin-bottom: 15px; text-decoration: none; }
+        .nav-link:hover { color: #00d9ff; }
+        .stat-s { color: #3498db; }
+        .stat-e { color: #f1c40f; }
+        .stat-i { color: #e74c3c; }
+        .stat-r { color: #2ecc71; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <aside class="sidebar">
+            <h2>Epidemic Simulation</h2>
+            <p class="model-info">SEIR Model</p>
+            <a href="/" class="nav-link">Back to Game of Life</a>
+            <div class="control-group">
+                <h3>Parameters</h3>
+                <label>Infection Rate: <span id="infectionRateValue">0.30</span></label>
+                <input type="range" id="infectionRate" min="0" max="1" step="0.05" value="0.3">
+                <label>Incubation Days: <span id="incubationValue">5</span></label>
+                <input type="range" id="incubationDays" min="1" max="14" value="5">
+                <label>Recovery Days: <span id="recoveryValue">10</span></label>
+                <input type="range" id="recoveryDays" min="1" max="30" value="10">
+            </div>
+            <div class="controls">
+                <button id="startBtn">Start</button>
+                <button id="playBtn">Play</button>
+                <button id="stepBtn">Step</button>
+                <button id="resetBtn">Reset</button>
+            </div>
+            <div class="control-group">
+                <h3>Control Strategies</h3>
+                <label>Social Distance: <span id="socialDistValue">8</span></label>
+                <input type="range" id="socialDistance" min="1" max="8" value="8">
+                <label>Vaccination: <span id="vaccValue">30</span>%</label>
+                <input type="range" id="vaccination" min="0" max="100" value="30">
+                <button id="vaccinateBtn">Vaccinate</button>
+                <label>Detection: <span id="testValue">50</span>%</label>
+                <input type="range" id="testing" min="0" max="100" value="50">
+                <button id="testBtn">Test</button>
+            </div>
+            <div class="stats epidemic-stats">
+                <p>Day: <span id="day">0</span></p>
+                <p class="stat-s">Susceptible: <span id="susceptible">0</span></p>
+                <p class="stat-e">Exposed: <span id="exposed">0</span></p>
+                <p class="stat-i">Infected: <span id="infected">0</span></p>
+                <p class="stat-r">Recovered: <span id="recovered">0</span></p>
+                <p>R0: <span id="r0">0.00</span></p>
+            </div>
+        </aside>
+        <main class="main-content epidemic-main">
+            <canvas id="gridCanvas"></canvas>
+            <div class="chart-container"><canvas id="seirChart"></canvas></div>
+        </main>
+    </div>
+    <script src="/static/epidemic.js"></script>
+</body>
+</html>

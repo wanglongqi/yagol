@@ -195,3 +195,15 @@ body {
 #vizComplexity {
     color: #c896c8;
 }
+
+.nav-link {
+    display: block;
+    color: #888;
+    font-size: 0.8rem;
+    text-decoration: none;
+    margin-bottom: 10px;
+}
+
+.nav-link:hover {
+    color: #00d9ff;
+}
