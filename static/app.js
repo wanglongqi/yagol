@@ -48,10 +48,10 @@ function render() {
     const width = gridState.width * CELL_SIZE;
     const height = gridState.height * CELL_SIZE;
     
-    if (canvas.width !== width || canvas.height !== height) {
-        canvas.width = width;
-        canvas.height = height;
-    }
+    canvas.width = width;
+    canvas.height = height;
+    canvas.style.width = width + 'px';
+    canvas.style.height = height + 'px';
     
     ctx.fillStyle = COLOR_DEAD;
     ctx.fillRect(0, 0, width, height);
@@ -111,11 +111,8 @@ function updateSpeedPanel() {
 }
 
 function getGridCell(event) {
-    const rect = canvas.getBoundingClientRect();
-    const borderLeft = parseInt(getComputedStyle(canvas).borderLeftWidth) || 0;
-    const borderTop = parseInt(getComputedStyle(canvas).borderTopWidth) || 0;
-    const x = Math.floor((event.clientX - rect.left - borderLeft) / CELL_SIZE);
-    const y = Math.floor((event.clientY - rect.top - borderTop) / CELL_SIZE);
+    const x = Math.floor(event.offsetX / CELL_SIZE);
+    const y = Math.floor(event.offsetY / CELL_SIZE);
     return { x, y };
 }
 
