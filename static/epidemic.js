@@ -87,7 +87,7 @@ async function startSimulation() {
     const incubationDays = document.getElementById('incubationDays').value;
     const recoveryDays = document.getElementById('recoveryDays').value;
     
-    const response = await fetch(`/api/epidemic/start?width=60&height=50&infection_rate=${infectionRate}&incubation_days=${incubationDays}&recovery_days=${recoveryDays}&initial_infected=5`);
+    const response = await fetch(`/api/epidemic/start?width=60&height=50&infection_rate=${infectionRate}&incubation_days=${incubationDays}&recovery_days=${recoveryDays}&initial_infected=5`, { method: 'POST' });
     simulation = await response.json();
     
     historyData = { susceptible: [], exposed: [], infected: [], recovered: [], days: [] };
