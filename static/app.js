@@ -112,8 +112,10 @@ function updateSpeedPanel() {
 
 function getGridCell(event) {
     const rect = canvas.getBoundingClientRect();
-    const x = Math.floor((event.clientX - rect.left) / CELL_SIZE);
-    const y = Math.floor((event.clientY - rect.top) / CELL_SIZE);
+    const borderLeft = parseInt(getComputedStyle(canvas).borderLeftWidth) || 0;
+    const borderTop = parseInt(getComputedStyle(canvas).borderTopWidth) || 0;
+    const x = Math.floor((event.clientX - rect.left - borderLeft) / CELL_SIZE);
+    const y = Math.floor((event.clientY - rect.top - borderTop) / CELL_SIZE);
     return { x, y };
 }
 

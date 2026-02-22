@@ -212,9 +212,11 @@ document.getElementById('playBtn').addEventListener('click', () => {
 canvas.addEventListener('click', async (e) => {
     if (!simulation) return;
     const rect = canvas.getBoundingClientRect();
+    const borderLeft = parseInt(getComputedStyle(canvas).borderLeftWidth) || 0;
+    const borderTop = parseInt(getComputedStyle(canvas).borderTopWidth) || 0;
     const cellSize = Math.max(4, Math.min(12, Math.floor(480 / Math.max(simulation.width, simulation.height))));
-    const x = Math.floor((e.clientX - rect.left) / cellSize);
-    const y = Math.floor((e.clientY - rect.top) / cellSize);
+    const x = Math.floor((e.clientX - rect.left - borderLeft) / cellSize);
+    const y = Math.floor((e.clientY - rect.top - borderTop) / cellSize);
     if (x >= 0 && x < simulation.width && y >= 0 && y < simulation.height) {
         simulation.cells[y][x] = 2;
         render();
