@@ -43,9 +43,9 @@
             <div class="control-group">
                 <label>Grid Size:</label>
                 <div class="size-inputs">
-                    <input type="number" id="widthInput" value="60" min="10" max="100">
+                    <input type="number" id="widthInput" value="60" min="10" max="500">
                     <span>x</span>
-                    <input type="number" id="heightInput" value="50" min="10" max="100">
+                    <input type="number" id="heightInput" value="50" min="10" max="500">
                     <button id="resizeBtn">Apply</button>
                 </div>
             </div>
@@ -58,7 +58,9 @@
         </aside>
         
         <main class="main-content">
-            <canvas id="gridCanvas"></canvas>
+            <div class="canvas-wrapper">
+                <canvas id="gridCanvas"></canvas>
+            </div>
             
             <div class="speed-panel">
                 <h3>执行时间对比</h3>

@@ -2,7 +2,6 @@ const canvas = document.getElementById('gridCanvas');
 const ctx = canvas.getContext('2d');
 const chartCanvas = document.getElementById('seirChart');
 
-const CELL_SIZE = 8;
 const COLORS = {
     0: '#3498db',
     1: '#f1c40f',
@@ -10,12 +9,26 @@ const COLORS = {
     3: '#2ecc71'
 };
 
+let currentCellSize = 8;
 let simulation = null;
 let playing = false;
 let playInterval = null;
 let chart = null;
 let historyData = { susceptible: [], exposed: [], infected: [], recovered: [], days: [] };
 let stepTimes = [];
+
+function resizeCanvas() {
+    if (!simulation) return;
+    
+    const wrapper = canvas.parentElement;
+    const canvasW = wrapper.clientWidth;
+    const canvasH = canvasW * (simulation.height / simulation.width);
+    
+    canvas.width = canvasW;
+    canvas.height = canvasH;
+    canvas.style.width = canvasW + 'px';
+    canvas.style.height = canvasH + 'px';
+}
 
 function initChart() {
     if (chart) chart.destroy();
@@ -47,19 +60,21 @@ function initChart() {
 function render() {
     if (!simulation) return;
     
-    const cellSize = Math.max(4, Math.min(12, Math.floor(480 / Math.max(simulation.width, simulation.height))));
-    const width = simulation.width * cellSize;
-    const height = simulation.height * cellSize;
+    resizeCanvas();
+    currentCellSize = canvas.width / simulation.width;
     
-    canvas.width = width;
-    canvas.height = height;
-    canvas.style.width = width + 'px';
-    canvas.style.height = height + 'px';
+    ctx.fillStyle = '#1a1a2e';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
     
     for (let y = 0; y < simulation.height; y++) {
         for (let x = 0; x < simulation.width; x++) {
             ctx.fillStyle = COLORS[simulation.cells[y][x]];
-            ctx.fillRect(x * cellSize, y * cellSize, cellSize - 1, cellSize - 1);
+            ctx.fillRect(
+                x * currentCellSize,
+                y * currentCellSize,
+                currentCellSize - 1,
+                currentCellSize - 1
+            );
         }
     }
 }
@@ -126,6 +141,58 @@ async function stepSimulation() {
     
     render();
     updateStats(simulation);
+    
+    if (data.ended) {
+        playing = false;
+        document.getElementById('playBtn').textContent = 'Play';
+        if (playInterval) clearInterval(playInterval);
+        showReport(data.report);
+    }
+}
+
+function showReport(report) {
+    const modal = document.getElementById('reportModal');
+    const content = document.getElementById('reportContent');
+    
+    content.innerHTML = `
+        <h3>仿真结束报告</h3>
+        <div class="report-grid">
+            <div class="report-item">
+                <span class="report-label">总天数</span>
+                <span class="report-value">${report.total_days}</span>
+            </div>
+            <div class="report-item">
+                <span class="report-label">总人口</span>
+                <span class="report-value">${report.total_population}</span>
+            </div>
+            <div class="report-item">
+                <span class="report-label">感染率</span>
+                <span class="report-value highlight">${report.infection_rate}%</span>
+            </div>
+            <div class="report-item">
+                <span class="report-label">峰值感染人数</span>
+                <span class="report-value">${report.peak_infected}</span>
+            </div>
+            <div class="report-item">
+                <span class="report-label">峰值潜伏人数</span>
+                <span class="report-value">${report.peak_exposed}</span>
+            </div>
+            <div class="report-item">
+                <span class="report-label">峰值感染日</span>
+                <span class="report-value">Day ${report.peak_infected_day}</span>
+            </div>
+            <div class="report-item">
+                <span class="report-label">最终易感</span>
+                <span class="report-value stat-s">${report.final_susceptible}</span>
+            </div>
+            <div class="report-item">
+                <span class="report-label">最终康复</span>
+                <span class="report-value stat-r">${report.final_recovered}</span>
+            </div>
+        </div>
+    `;
+    
+    modal.style.display = 'flex';
 }
 
 async function resetSimulation() {
@@ -213,13 +280,16 @@ document.getElementById('playBtn').addEventListener('click', () => {
 
 canvas.addEventListener('click', async (e) => {
     if (!simulation) return;
-    const cellSize = Math.max(4, Math.min(12, Math.floor(480 / Math.max(simulation.width, simulation.height))));
-    const x = Math.floor(e.offsetX / cellSize);
-    const y = Math.floor(e.offsetY / cellSize);
+    const x = Math.floor(e.offsetX / currentCellSize);
+    const y = Math.floor(e.offsetY / currentCellSize);
     if (x >= 0 && x < simulation.width && y >= 0 && y < simulation.height) {
         simulation.cells[y][x] = 2;
         render();
     }
+});
+
+window.addEventListener('resize', () => {
+    if (simulation) render();
 });
 
 document.getElementById('algorithmSelect').addEventListener('change', () => {

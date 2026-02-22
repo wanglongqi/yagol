@@ -23,7 +23,7 @@ ALGORITHMS = {
     "Numba JIT": NumbaJITAlgorithm,
 }
 
-grid = Grid(60, 50)
+grid = Grid(120, 50)
 grid.randomize(0.2)
 playing = False
 speed = 10
@@ -72,8 +72,8 @@ async def randomize(density: float = 0.2):
 @app.post("/api/grid/size")
 async def set_size(width: int, height: int):
     global grid
-    grid.width = min(width, 100)
-    grid.height = min(height, 100)
+    grid.width = min(width, 800)
+    grid.height = min(height, 500)
     grid.cells = grid.cells[:grid.height, :grid.width] if grid.cells.shape[0] >= grid.height and grid.cells.shape[1] >= grid.width else __import__('numpy').zeros((grid.height, grid.width), dtype=__import__('numpy').int8)
     return grid.to_dict()
 
@@ -115,6 +115,8 @@ async def websocket_endpoint(websocket: WebSocket):
     global playing, speed
     await websocket.accept()
     clients.append(websocket)
+    
+    loop_task = None
     
     try:
         await websocket.send_json(grid.to_dict())
@@ -169,8 +171,8 @@ async def websocket_endpoint(websocket: WebSocket):
                 except:
                     pass
             elif msg["type"] == "set_size":
-                w = min(msg.get("width", 60), 100)
-                h = min(msg.get("height", 50), 100)
+                w = min(msg.get("width", 120), 500)
+                h = min(msg.get("height", 50), 500)
                 grid.width = w
                 grid.height = h
                 import numpy as np
@@ -178,8 +180,16 @@ async def websocket_endpoint(websocket: WebSocket):
                 await websocket.send_json(grid.to_dict())
     
     except WebSocketDisconnect:
-        clients.remove(websocket)
+        pass
     except Exception as e:
+        pass
+    finally:
+        if loop_task:
+            loop_task.cancel()
+            try:
+                await loop_task
+            except asyncio.CancelledError:
+                pass
         if websocket in clients:
             clients.remove(websocket)
 
@@ -194,7 +204,7 @@ async def epidemic_page():
 
 @app.post("/api/epidemic/start")
 async def start_epidemic(
-    width: int = 60, 
+    width: int = 120, 
     height: int = 50,
     infection_rate: float = 0.3,
     incubation_days: int = 5,
@@ -211,7 +221,7 @@ async def start_epidemic(
 
 @app.post("/api/epidemic/step")
 async def step_epidemic():
-    global epidemic_sim
+    global epidemic_sim, epidemic_playing
     if epidemic_sim:
         import time
         start = time.perf_counter()
@@ -220,6 +230,12 @@ async def step_epidemic():
         result = epidemic_sim.grid.to_dict()
         result["r0"] = epidemic_sim.get_r0()
         result["step_time_ms"] = step_time_ms
+        
+        if epidemic_sim.is_ended():
+            epidemic_playing = False
+            result["ended"] = True
+            result["report"] = epidemic_sim.get_report()
+        
         return result
     return {"error": "No simulation running"}
 

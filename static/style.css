@@ -122,11 +122,17 @@ body {
 
 .main-content {
     flex: 1;
-    padding: 20px;
-    display: flex;
+    padding: 15px;
     flex-direction: column;
-    gap: 15px;
-    overflow: auto;
+    gap: 10px;
+    overflow: hidden;
+    min-height: 0;
+}
+
+.canvas-wrapper {
+    flex: 1;
+    min-height: 300px;
+    display: flex;
 }
 
 #gridCanvas {
@@ -134,11 +140,12 @@ body {
     border-radius: 8px;
     background: #0a0a14;
     cursor: crosshair;
+    display: block;
 }
 
 .speed-panel {
     background: #16213e;
-    padding: 15px;
+    padding: 10px 15px;
     border-radius: 8px;
 }
 

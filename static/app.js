@@ -1,7 +1,7 @@
 const canvas = document.getElementById('gridCanvas');
 const ctx = canvas.getContext('2d');
 
-const CELL_SIZE = 10;
+let CELL_SIZE = 10;
 const COLOR_ALIVE = '#64c864';
 const COLOR_DEAD = '#141428';
 const COLOR_GRID = '#1e3a5f';
@@ -10,6 +10,24 @@ let gridState = null;
 let ws = null;
 let playing = false;
 let algorithmTimes = {};
+
+function resizeCanvas() {
+    if (!gridState) return;
+    
+    const wrapper = canvas.parentElement;
+    const canvasW = wrapper.clientWidth;
+    const canvasH = canvasW * (gridState.height / gridState.width);
+    
+    canvas.width = canvasW;
+    canvas.height = canvasH;
+    canvas.style.width = canvasW + 'px';
+    canvas.style.height = canvasH + 'px';
+}
+
+function calculateCellSize() {
+    if (!gridState) return 10;
+    return canvas.width / gridState.width;
+}
 
 function connectWebSocket() {
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -45,22 +63,22 @@ function send(type, data = {}) {
 function render() {
     if (!gridState) return;
     
-    const width = gridState.width * CELL_SIZE;
-    const height = gridState.height * CELL_SIZE;
-    
-    canvas.width = width;
-    canvas.height = height;
-    canvas.style.width = width + 'px';
-    canvas.style.height = height + 'px';
+    resizeCanvas();
+    CELL_SIZE = calculateCellSize();
     
     ctx.fillStyle = COLOR_DEAD;
-    ctx.fillRect(0, 0, width, height);
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
     
     ctx.fillStyle = COLOR_ALIVE;
     for (let y = 0; y < gridState.height; y++) {
         for (let x = 0; x < gridState.width; x++) {
             if (gridState.cells[y][x]) {
-                ctx.fillRect(x * CELL_SIZE + 1, y * CELL_SIZE + 1, CELL_SIZE - 2, CELL_SIZE - 2);
+                ctx.fillRect(
+                    x * CELL_SIZE + 1,
+                    y * CELL_SIZE + 1,
+                    CELL_SIZE - 2,
+                    CELL_SIZE - 2
+                );
             }
         }
     }
@@ -70,13 +88,13 @@ function render() {
     for (let x = 0; x <= gridState.width; x++) {
         ctx.beginPath();
         ctx.moveTo(x * CELL_SIZE, 0);
-        ctx.lineTo(x * CELL_SIZE, height);
+        ctx.lineTo(x * CELL_SIZE, canvas.height);
         ctx.stroke();
     }
     for (let y = 0; y <= gridState.height; y++) {
         ctx.beginPath();
         ctx.moveTo(0, y * CELL_SIZE);
-        ctx.lineTo(width, y * CELL_SIZE);
+        ctx.lineTo(canvas.width, y * CELL_SIZE);
         ctx.stroke();
     }
 }
@@ -111,6 +129,7 @@ function updateSpeedPanel() {
 }
 
 function getGridCell(event) {
+    if (!gridState) return { x: -1, y: -1 };
     const x = Math.floor(event.offsetX / CELL_SIZE);
     const y = Math.floor(event.offsetY / CELL_SIZE);
     return { x, y };
@@ -145,6 +164,12 @@ canvas.addEventListener('mouseup', () => {
 
 canvas.addEventListener('mouseleave', () => {
     isDrawing = false;
+});
+
+window.addEventListener('resize', () => {
+    if (gridState) {
+        render();
+    }
 });
 
 document.getElementById('playBtn').addEventListener('click', () => {

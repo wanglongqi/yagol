@@ -140,3 +140,30 @@ class EpidemicSimulation:
         if new_recovered > 0:
             return max(0.0, new_exposed / new_recovered)
         return 0.0
+    
+    def is_ended(self) -> bool:
+        counts = self.grid.count_states()
+        return counts[SEIRState.INFECTED] == 0 and counts[SEIRState.EXPOSED] == 0
+    
+    def get_report(self) -> dict:
+        counts = self.grid.count_states()
+        total = self.grid.width * self.grid.height
+        peak_infected = max((h[SEIRState.INFECTED] for h in self.history), default=0)
+        peak_exposed = max((h[SEIRState.EXPOSED] for h in self.history), default=0)
+        peak_infected_day = 0
+        for i, h in enumerate(self.history):
+            if h[SEIRState.INFECTED] == peak_infected:
+                peak_infected_day = i + 1
+                break
+        return {
+            "total_days": self.grid.day,
+            "total_population": total,
+            "final_susceptible": counts[SEIRState.SUSCEPTIBLE],
+            "final_exposed": counts[SEIRState.EXPOSED],
+            "final_infected": counts[SEIRState.INFECTED],
+            "final_recovered": counts[SEIRState.RECOVERED],
+            "infection_rate": round((total - counts[SEIRState.SUSCEPTIBLE]) / total * 100, 1),
+            "peak_infected": peak_infected,
+            "peak_exposed": peak_exposed,
+            "peak_infected_day": peak_infected_day,
+        }
